@@ -26,18 +26,18 @@
 | 加载 | `start_session` | 加载开始或继续辅导所需的记忆与索引概况；不修改记忆正文语义内容，可重复调用 | `project`、`conversation`（均可选） | 见下文“`start_session` 的返回” |
 | 学习记录 | `add_record_entry` | 向当日学习记录追加一条事件、观察或决定变更 | `text`、`project`（可选）、`conversation`（可选） | 写入的时间与对话标记 |
 | 读取 | `read_pages` | 按数据仓库相对路径读取一个或多个设定页（`settings/<路径>`）、状态页（`state/<类别>/<名称>`）或单日学习记录（`records/YYYY-MM-DD`）的全文 | `names` | 全文内容；设定页与状态页返回当前版本标识，状态页一并返回页面时间信息（记录文件无版本与时间字段） |
-| 读取 | `list_pages` | 按类别、项目或时间排序列出状态页面的索引信息 | `category`、`project`、`sort`（均可选） | 状态页面相对路径（`state/<类别>/<名称>`）、摘要与时间信息列表 |
+| 读取 | `list_pages` | 按类别、项目或时间排序列出状态页面的索引信息 | `category`、`project`、`sort`（均可选） | 状态页面相对路径（`state/<类别>/<名称>`）、摘要、`status`（项目状态页）与时间信息列表 |
 | 读取 | `search_memory` | 在设定、状态页面和学习记录中检索或按条件筛选 | `query`（可选）、`category`（可选）、`project`（可选）、日期范围（可选） | 命中的页面或记录条目片段、相对路径及日期 |
 | 读取 | `get_related_pages` | 获取与指定状态页或设定页通过双链相互关联的页面及相关记录 | `name`（`state/<类别>/<名称>` 或 `settings/<路径>`）、`depth`（可选） | 关联页面的相对路径、摘要与时间信息（仅状态页含时间信息）；包含目标页面双链或名称的学习记录片段 |
-| 学习状态 | `write_page` | 新建学习状态页面，或整页重写已有状态页面 | `name`（`state/progress/<项目>`、`state/mastery/<名称>` 或 `state/traits/<名称>`）、`content`、`summary`、`base_version`（重写时必填） | 新版本标识；版本不匹配时拒绝写入并返回最新内容 |
+| 学习状态 | `write_page` | 新建学习状态页面，或整页重写已有状态页面 | `name`（`state/projects/<项目>`、`state/mastery/<名称>` 或 `state/traits/<名称>`）、`content`、`summary`、`base_version`（重写时必填） | 新版本标识；版本不匹配时拒绝写入并返回最新内容 |
 | 学习状态 | `edit_page` | 对已有学习状态页面作局部替换修改 | `name`（`state/<类别>/<名称>`）、`edits`、`base_version`、`summary`（可选） | 同上 |
-| 学习状态 | `move_page` | 在 `state/mastery/` 与 `state/traits/` 内重命名或移动状态页面，并同步改写仓库内所有指向它的双链（不支持移动或重命名 `state/progress/<项目>`） | `name`、`new_name`、`base_version` | 新版本标识及受影响并完成更新的页面与记录文件清单 |
+| 学习状态 | `move_page` | 在 `state/mastery/` 与 `state/traits/` 内重命名或移动状态页面，并同步改写仓库内所有指向它的双链（不支持移动或重命名 `state/projects/<项目>`） | `name`、`new_name`、`base_version` | 新版本标识及受影响并完成更新的页面与记录文件清单 |
 | 学习状态 | `remove_page` | 删除 `state/mastery/` 或 `state/traits/` 状态页面；合并页面时指定 `redirect_to`，将原有双链改写为指向目标状态页 | `name`、`base_version`、`redirect_to`（可选） | 受影响并完成更新的文件清单 |
-| 学习者设定 | `update_settings` | 新建、修改、重命名或删除学习者设定页面 | `page`（`settings/<路径>`，如 `settings/general`、`settings/projects/<项目>`、`settings/workflows/<名称>`；兼容省略 `settings/` 前缀）、操作项（`content` + `summary`、`edits`、`new_page` 或 `remove`；`settings/general` 为固定保留入口，不可删除或重命名；`new_page` 仅用于按需设定页，不单独重命名 `settings/projects/<项目>`）、`base_version`（修改、重命名或删除已有页面时必填）、`confirmation` | 新版本标识或变更结果；版本不匹配时拒绝操作并返回最新内容 |
+| 学习者设定 | `update_settings` | 新建、修改、重命名或删除跨项目学习者设定页面 | `page`（`settings/<路径>`，如 `settings/general`、`settings/workflows/<名称>`；兼容省略 `settings/` 前缀）、操作项（`content` + `summary`、`edits`、`new_page` 或 `remove`；`settings/general` 为固定保留入口，不可删除或重命名）、`base_version`（修改、重命名或删除已有页面时必填）、`confirmation` | 新版本标识或变更结果；版本不匹配时拒绝操作并返回最新内容 |
 
 补充说明：
-- **全仓库统一相对路径寻址**：所有页面与记录读取、状态修改及设定更新工具统一使用相对于数据仓库根目录的路径标识（去掉 `.md` 后缀），如 `settings/general`、`settings/workflows/笔记与归档规范`、`state/progress/cs336`、`state/mastery/缩放点积注意力`、`records/2026-11-20`（`update_settings` 对省略 `settings/` 前缀的调用自动补齐兼容；`project` 过滤参数传学习项目标识符如 `cs336`）。`state/` 的三个子目录各自独立校验文件名唯一，解除项目进度页与同名掌握状态页的命名冲突，同时省去 `write_page` 的独立类别参数。
-- **新建项目无单独工具**：首次调用 `write_page` 创建 `state/progress/<项目>` 即完成项目状态建档；学习材料由客户端通过本地文件工具或云端连接器直接读取，服务端不创建或扫描外部材料目录。
+- **全仓库统一相对路径寻址**：所有页面与记录读取、状态修改及设定更新工具统一使用相对于数据仓库根目录的路径标识（去掉 `.md` 后缀），如 `settings/general`、`settings/workflows/笔记与归档规范`、`state/projects/cs336`、`state/mastery/缩放点积注意力`、`records/2026-11-20`（`update_settings` 对省略 `settings/` 前缀的调用自动补齐兼容；`project` 过滤参数传学习项目标识符如 `cs336`）。`state/` 的三个子目录各自独立校验文件名唯一，解除项目状态页与同名掌握状态页的命名冲突，同时省去 `write_page` 的独立类别参数。
+- **新建项目无单独工具**：首次调用 `write_page` 创建 `state/projects/<项目>` 即完成学习项目建档（项目暂停或结项通过更新该页 frontmatter 的 `status` 字段与页内小结完成，不移动或删除文件）；学习材料由客户端通过本地文件工具或云端连接器直接读取，服务端不创建或扫描外部材料目录。
 - **记录读取、条件筛选与间隔排序**：`read_pages` 支持按已知日期读取单日完整记录；`search_memory` 在不传 `query` 时支持按 `project` 与日期区间筛选记录条目（详细规格中设定默认返回条数上限），供跨多日阶段梳理使用。`list_pages` 支持按最近更新日期升序或降序排列，便于查看间隔较久未曾更新的状态页面。
 
 ## `start_session` 的返回
@@ -45,11 +45,11 @@
 `start_session` 不修改记忆正文语义内容、不持久化会话状态，在对话开始学习、中途确定或切换学习项目、或间隔较长时间后续接对话时调用（底层仅在受管目录存在本地未提交人工改动时先行收录提交，并在配置远端时执行拉取）。返回内容由七部分组成：
 
 1. **当前时间**：取自服务端配置时区的系统时钟。
-2. **学习者设定**：`settings/general` 全文及版本标识；指定了 `project` 时一并返回 `settings/projects/<学习项目>` 全文及版本标识（若存在）；**`settings/` 下其余所有页面（含非当前项目的 `projects/*` 以及根级单页或 `workflows/`、`templates/` 等一级子目录下的按需设定页）统一返回相对路径标识（`settings/<路径>`）与单行 `summary`**。
-3. **学习进度**：指定了 `project` 时返回 `state/progress/<学习项目>` 全文、版本标识与页面时间信息；未指定时返回所有学习项目的相对路径（`state/progress/<项目>`）、摘要与最近更新日期。
+2. **学习者设定**：`settings/general` 全文及版本标识；**`settings/` 下其余所有按需设定页（根级单页或 `workflows/`、`templates/` 等一级子目录页面）统一返回相对路径标识（`settings/<路径>`）与单行 `summary`**。
+3. **项目状态**：指定了 `project` 时返回 `state/projects/<学习项目>` 全文（含 `status`）、版本标识与页面时间信息；未指定时返回所有学习项目的相对路径（`state/projects/<项目>`）、`status` 生命周期状态、摘要与最近更新日期。
 4. **学习特征与掌握状态目录**：
    - `state/traits/` 下学习特征页面的全文、版本标识与页面时间信息（特征通过合并修订维持在一两页精炼规模）；
-   - 与当前项目直接关联的掌握状态页面（由当前进度页中的双链解析得出），返回其相对路径（`state/mastery/<名称>`）、`summary` 摘要与三项时间信息；
+   - 与当前项目直接关联的掌握状态页面（由当前项目状态页中指向 `state/mastery/*` 的双链解析得出；指向 `settings/*` 或其他 `state/projects/*` 的双链不自动展开，由模型按需读取），返回其相对路径（`state/mastery/<名称>`）、`summary` 摘要与三项时间信息；
    - **其余全部掌握状态页面的轻量名称清单（含相对路径标识 `state/mastery/<名称>` 与最近更新日期，不含摘要与全文）**。提供全量名称清单使模型在进入新项目时即可看见过往积累的全部概念与能力页面，按需调用 `read_pages` 查阅详情，并沿用既有准确路径与名称建立双链，防止同义页面重复创建。
 5. **最近的学习记录**：最近一个有记录日期中的条目（指定 `project` 时默认过滤该项目及无项目归属的通用条目）。
 6. **近期变动提示**：
@@ -73,13 +73,13 @@
 | 规则 | 服务端保证方式 |
 |---|---|
 | 学习记录只追加 | 不提供删除或覆写记录条目的工具；`add_record_entry` 仅在当日文件末尾追加；调用 `move_page` 或带 `redirect_to` 的 `remove_page` 时仅同步替换页面与记录中的目标双链（更新目标路径；原 `\|显示名` 与旧页面名称相同时同步更新为新页面名称，自定义显示文字保留） |
-| 设定修改必附确认依据与入口保护 | 设定内容的语义修改仅通过 `update_settings` 执行（`settings/general.md` 为固定保留入口，不可删除、重命名或被其他页面覆盖；`settings/projects/<项目>.md` 不可通过 `new_page` 单页重命名；`move_page` 或带 `redirect_to` 的 `remove_page` 仅同步替换设定页中指向目标状态页的双链路径，不改变设定语义）；`update_settings` 强制检查 `confirmation` 非空，并将其写入 git commit 消息供核查 |
+| 设定修改必附确认依据与入口保护 | 设定内容的语义修改仅通过 `update_settings` 执行（`settings/general.md` 为固定保留入口，不可删除、重命名或被其他页面覆盖；`move_page` 或带 `redirect_to` 的 `remove_page` 仅同步替换设定页中指向目标状态页的双链路径，不改变设定语义）；`update_settings` 强制检查 `confirmation` 非空，并将其写入 git commit 消息供核查 |
 | 并发写入不静默覆盖 | 新建设定页或状态页，以及重命名或移动页面（`move_page`、`update_settings` 的 `new_page`）时，若所属目录内目标名称（不区分大小写）已存在则拒绝执行；重写、局部编辑、重命名或删除已有 `state/` 页面（`write_page`、`edit_page`、`move_page`、`remove_page`），以及修改、重命名或删除已有 `settings/` 页面，均必须传入读取时获得的 `base_version`，版本不一致时拒绝操作并返回磁盘最新内容与新版本号 |
-| 页面必有单行摘要 | 新建、重写或局部编辑设定页与状态页时，校验最终页面的 `summary` 存在、单行且不超过 200 字符（对本地编辑器人工修改导致 frontmatter 异常的既有文件，自动提交与读取索引时作降级容错并提示异常，不阻塞会话加载） |
+| 页面 frontmatter 校验 | 新建、重写或局部编辑设定页与状态页时，校验最终页面的 `summary` 存在、单行且不超过 200 字符；对 `state/projects/<项目>` 页面，同时校验可选的 `status` 字段取值属于 `active`、`paused`、`completed`（缺省按 `active` 处理）。对本地编辑器人工修改导致 frontmatter 异常的既有文件，自动提交与读取索引时作降级容错并提示异常，不阻塞会话加载 |
 | 跨进程锁、人工修改收录与异步推送 | 仓库同步与写操作通过基于数据仓库的跨进程文件锁串行执行（覆盖未提交改动收录、版本校验、文件落盘提交与后台远端拉取合并，支持远程单进程并发及本地多客户端 `stdio` 子进程安全共用同一数据仓库）；执行远端拉取或工具写入前，若检测到数据仓库受管目录（`settings/`、`state/`、`records/`）存在未提交的本地文件改动，先行自动生成带人工编辑标记（`manual`）的本地 `git commit`（若在写工具调用前触发，当次工具返回元数据中即附带本次收录的人工修改页面路径）；工具写操作落盘后立即完成本地 `git commit` 并返回工具结果；配置了 git 远端时，`start_session` 前执行拉取，写操作后在后台异步执行拉取合并与 `git push`（记录合并保留双方追加条目，状态页冲突或推送失败暂存并在下一次工具返回中说明） |
 | 页面时间排除机械改写提交 | 记录条目时间取自服务端时钟；各状态页面的首次创建日期、最近更新日期和累计更新天数由服务端从文件 git 提交历史（启用 `--follow`）中统计内容变更提交得出，**排除 `move_page`、`remove_page` 的重命名与双链改写提交**（保留 `write_page`、`edit_page` 及带 `manual` 标记的人工编辑提交），也不因读取工具调用而改变 |
 | 提供状态写入后的新增记录 | `start_session` 通过比对 `records/` 条目时间与 `state/` 最近一次由 `write_page` 或 `edit_page` 产生的提交时间，列出晚于该基准时间的记录作为近期变动线索（`move_page`、`remove_page` 与 `manual` 提交不推进该比较基准） |
-| 目录内命名唯一、重命名边界与路径隔离 | 校验 `settings/`（允许根级单页或最多一级子目录）内相对路径不区分大小写唯一，校验 `state/progress/`、`state/mastery/`、`state/traits/` 各自单层子目录内文件名不区分大小写唯一（`move_page` 与 `remove_page` 仅作用于 `state/mastery/` 与 `state/traits/`，不单页移删 `state/progress/<项目>`）；校验拒绝路径穿越字符及 Windows 保留设备名（如 `CON`、`PRN`、`AUX`、`NUL`、`COM1`–`COM9`、`LPT1`–`LPT9`，不区分大小写，命中时返回跨平台命名错误提示）；服务端所有文件访问严格限制在配置的数据仓库目录内 |
+| 目录内命名唯一、重命名边界与路径隔离 | 校验 `settings/`（允许根级单页或最多一级子目录）内相对路径不区分大小写唯一，校验 `state/projects/`、`state/mastery/`、`state/traits/` 各自单层子目录内文件名不区分大小写唯一（`move_page` 与 `remove_page` 仅作用于 `state/mastery/` 与 `state/traits/`，项目状态页 `state/projects/<项目>` 使用稳定标识符并通过 `status` 字段管理生命周期）；校验拒绝路径穿越字符及 Windows 保留设备名（如 `CON`、`PRN`、`AUX`、`NUL`、`COM1`–`COM9`、`LPT1`–`LPT9`，不区分大小写，命中时返回跨平台命名错误提示）；服务端所有文件访问严格限制在配置的数据仓库目录内 |
 | 格式版本一致 | 启动时校验数据仓库根目录的 `FORMAT_VERSION`（基础版为 `2`），不匹配时拒绝启动并提示迁移 |
 | 工具结果不夹带行为指令 | 返回结果仅含原始记忆文本与确定性系统元数据 |
 
@@ -104,7 +104,7 @@ sequenceDiagram
     opt 配置了远端
         S->>R: 拉取最新提交
     end
-    S->>D: 读取设定、按需设定摘要、进度、特征、关联摘要、全量页面名及近期记录
+    S->>D: 读取通用设定、按需设定摘要、项目状态、特征、关联摘要、全量页面名及近期记录
     S-->>M: 返回记忆与系统元数据
     loop 辅导推进过程
         L->>M: 讨论、分析或反馈结果
