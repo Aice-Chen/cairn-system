@@ -7,26 +7,23 @@
 系统仓库同时承载插件发布结构与 MCP 服务端源码：
 
 ```text
-cairn-system/
-├── .claude-plugin/
-│   └── plugin.json              插件清单：名称、版本、userConfig（本地数据目录或远程服务地址）
+<系统仓库>/
+├── <插件清单与连接配置>         按宿主客户端规范提供（如 plugin.json / .claude-plugin/plugin.json、mcp_config.json / .mcp.json）
 ├── skills/
 │   ├── cairn/                   辅导主技能（基础版实现）
 │   │   ├── SKILL.md               辅导指引正文
 │   │   └── references/
 │   │       └── memory-format.md   记忆与材料位置格式参考
 │   └── <配套技能>/               预留扩展位：环境配置引导、材料预处理入库与系统维护技能
-├── .mcp.json                    MCP 服务端连接声明
-├── commands/                    可选增强：快速开始学习、初始化数据仓库等快捷命令
-├── hooks/                       可选增强：自动填入客户端会话标识；上下文压缩或停止前提醒保存未落盘观察
-├── agents/                      可选增强：预留供后续扩展任务使用
+├── hooks/                       可选增强（或 hooks.json）：自动填入客户端会话标识；上下文压缩或停止前提醒保存未落盘观察
+├── agents/                      可选增强：预留供后续子代理任务使用
 ├── server/                      MCP 服务端源码（Python）
 ├── templates/
 │   └── data/                    个人数据仓库初始化模板（settings/general.md、.gitignore、.gitattributes、FORMAT_VERSION）
 └── docs/                        系统设计与组件文档
 ```
 
-跨平台的最小运行基线仅包含三项：插件清单、辅导主技能（`skills/cairn/`）和 MCP 连接声明（`.mcp.json`）。配套维护技能、`commands/`、`hooks/` 和 `agents/` 均属于按需扩展或增强层，缺少它们不影响日常辅导与记忆读写流程。
+跨平台的最小运行基线仅包含三项：插件清单、辅导主技能（`skills/cairn/`）和 MCP 服务连接声明。不同宿主客户端的外围清单文件名与字段各有规范（如 Claude Code 使用 `.claude-plugin/plugin.json` 与 `.mcp.json`，Antigravity 使用根目录 `plugin.json` 与 `mcp_config.json`，Codex 使用 `.codex-plugin/plugin.json`），内部共用同一套 `skills/` 与 `server/`。日常辅导、环境配置引导、材料预处理与系统维护入口统一由 `skills/` 承担，不单设独立的 `commands/` 目录；配套维护技能、钩子和子代理均属于按需扩展或增强层，缺少它们不影响日常辅导与记忆读写流程。
 
 ## 两档部署与运行模式
 
@@ -35,7 +32,7 @@ cairn-system/
 | 维度 | 本地轻量模式（`stdio`） | 远程服务模式（`HTTP`） |
 |---|---|---|
 | 服务端运行位置 | 本机，由客户端以本地子进程（stdio）拉起 | 个人服务器（VPS），客户端通过 HTTPS 连接 |
-| 数据仓库位置 | 本机 `cairn-data` 目录，可直接用文本编辑器或 Obsidian 打开 | 服务器 `cairn-data` 目录（仅托管纯文本记忆仓库，无需部署网盘挂载或文件同步软件） |
+| 数据仓库位置 | 本机数据仓库目录，可直接用文本编辑器或 Obsidian 打开 | 服务器数据仓库目录（仅托管纯文本记忆仓库，无需部署网盘挂载或文件同步软件） |
 | 适用客户端 | 支持本地 stdio MCP 的桌面/命令行代理（如 Claude Code、Codex、Antigravity、Claude Desktop） | 支持远程 HTTP MCP 的所有客户端，包括 ChatGPT 网页端、Claude 网页与移动端 |
 | 前置准备 | 安装插件并指定本地数据目录，无需服务器、域名、登录或 git 远端 | 部署服务端，配置域名与 GitHub OAuth 认证 |
 
@@ -45,14 +42,14 @@ cairn-system/
 
 Cairn 同时面向限制较多的网页端插件环境（如 ChatGPT 网页端、Claude.ai）和能力完整的本地代理环境（如 Claude Code、Codex、Antigravity）。两类环境的平台能力差异如下：
 
-| 能力项 | Claude Code | Claude 应用（网页、桌面、移动） | ChatGPT 网页端 | Codex 运行环境 |
-|---|---|---|---|---|
-| 技能（正文与按需参考文件） | 支持 | 支持（网页端需开启代码执行） | 支持 | 支持 |
-| MCP 记忆服务 | 本地或远程 | 远程（桌面端支持本地） | 远程 | 本地或远程 |
-| 本地工作区文件与终端直接读取 | 原生支持 | 仅桌面 Cowork 模式支持 | 不支持 | 原生支持 |
-| 钩子（Hooks） | 支持 | 仅 Cowork 支持 | 不支持 | 支持 |
-| 命令与子代理 | 支持 | 部分支持 | 命令需转技能，无子代理 | 需转为技能形态 |
-| 对话标识来源 | 钩子自动填入工具参数 | Cowork 由钩子填入；普通聊天由服务端发放短标记 | 请求自带 `_meta["openai/session"]` | 请求自带 `_meta.sessionId` |
+| 能力项 | Claude Code | Claude 应用（网页、桌面、移动） | ChatGPT 网页端 | Codex 运行环境 | Antigravity |
+|---|---|---|---|---|---|
+| 技能（正文与按需参考文件） | 支持 | 支持（网页端需开启代码执行） | 支持 | 支持 | 支持 |
+| MCP 记忆服务 | 本地或远程 | 远程（桌面端支持本地） | 远程 | 本地或远程 | 本地或远程 |
+| 外部学习材料读取通道 | 本地目录与终端直读 | 云端连接器与单章文件挂载（桌面 Cowork 支持本地直读） | 云端/代码连接器与单章文件挂载 | 本地目录与终端直读 | 本地目录与终端直读（支持连接器插件） |
+| 钩子（Hooks） | 支持 | 仅 Cowork 支持 | 不支持 | 支持 | 支持 |
+| 子代理（Subagents） | 支持 | 仅 Cowork 支持 | 不支持 | 支持 | 支持 |
+| 对话标识来源 | 钩子自动填入工具参数 | Cowork 由钩子填入；普通聊天由服务端发放短标记 | 请求自带 `_meta["openai/session"]` | 请求自带 `_meta.sessionId` | 钩子填入或由服务端发放短标记 |
 
 （注：上表基于 2026 年 10 月至 11 月对客户端插件文档与规范的核查及实测整理，实现阶段需针对客户端当前版本复测。）
 
