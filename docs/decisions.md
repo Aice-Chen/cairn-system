@@ -25,16 +25,16 @@
 | 议题 | 有效结论 | 对应文档 |
 |---|---|---|
 | 设计的起点 | 从极简基础版重新出发；2026 年 10 月重构讨论（171 条结论）作为历史储备归档于 `docs/archive/`，不再直接沿用其预设防线 | [目标、边界与设计哲学](design/goals-and-principles.md) |
-| 交付形态与运行方式 | 以客户端插件（辅导主技能 + MCP 记忆服务端为基线，配套技能、钩子、子代理为扩展）形式交付并准备开源；同一套代码与数据格式分本地轻量模式（`stdio`，默认起步方式）与远程服务模式（`HTTP`，支持网页与移动端）两档部署，并用时通过私有 git 远端同步 | [插件](components/plugin.md)、[服务端](components/server.md) |
+| 交付形态与运行方式 | 以客户端插件（辅导主技能 + MCP 记忆服务端为基线，配套技能、钩子、子代理为扩展）形式交付并准备开源；同一套代码与数据格式支持本地轻量模式（`stdio`，纯本地单端起步）与远程服务模式（`HTTP`，支持网页端、移动端与本地代理多客户端共连单一活跃服务端）两档部署 | [插件](components/plugin.md)、[服务端](components/server.md) |
 | 系统与个人数据分离 | 系统仓库公开且不含个人数据；个人记忆以纯文本保存在学习者私有的 git 数据仓库中，格式版本 `FORMAT_VERSION` 为 2（不作 v1 数据迁移） | [数据仓库](components/data-repo.md) |
 | 核对原则 | 采用“人可核对”（纯文本、判断写明依据与条件、记录只追加、git 留存历史），服务端不做针对语义正确性的形式化证明校验 | [目标、边界与设计哲学](design/goals-and-principles.md) |
 | 文档五层结构 | 按总览、设计、组成部分、实现、过程五层组织文档；设计层面向维护者充分展开论证，指引层面向运行时模型保持精炼高密度，遵守单一权威出处原则 | [文档总览](README.md)、[技能](components/skill.md) |
-| 取消会话边界 | 系统不记录对话的开始与结束，取消 `end_session`；`start_session` 不修改记忆正文语义内容、不持久化会话状态且可重复调用；对话可在任意时刻中断并在后续对话接续 | [记忆](design/memory.md)、[服务端](components/server.md) |
-| 学习记录按日期归档与对话标记 | 记录存放在 `records/YYYY-MM-DD.md`，每天一页按时间追加，固定含时间、学习项目与可选的 6 位对话标记（缺失以 `-` 占位）；发现误记时以追加更正条目的方式处理 | [记忆](design/memory.md)、[数据仓库](components/data-repo.md) |
-| 设定的常驻与按需分层结构 | 废弃原“类型设定”与独立的 `settings/projects/` 目录，跨项目个人设定分为固定常驻入口（`settings/general.md`）和按需层（如 `workflows/`、`templates/` 等单页或一级子目录页面，仅返回路径与摘要）；修改须经学习者确认 | [记忆](design/memory.md)、[数据仓库](components/data-repo.md) |
+| 取消会话生命周期依赖 | 系统不记录对话的开始与结束，取消 `end_session`；任何记忆完整性均不依赖客户端关闭事件，对话可在任意时刻中断并在后续对话接续 | [记忆](design/memory.md)、[服务端](components/server.md) |
+| 学习记录按日期归档与双链冒号定界 | 记录存放在 `records/YYYY-MM-DD.md`，每天一页按时间追加，头部采用半角 `": "` 定界时间与可选的项目标准双链（`- HH:MM [[projects/<项目>\|<项目>]]: 正文` 或 `- HH:MM: 正文`）；发现误记时以追加更正条目的方式处理 | [记忆](design/memory.md)、[数据仓库](components/data-repo.md) |
+| 设定的常驻与按需分层结构 | 废弃原“类型设定”与独立的 `settings/projects/` 目录，跨项目个人设定分为固定常驻入口（`settings/general.md`，服务端拦截移删）和按需层（如 `workflows/`、`templates/` 等根级单页或一级子目录页面，开场仅返回路径、`summary` 与 `updated_at`）；修改须经学习者确认 | [记忆](design/memory.md)、[数据仓库](components/data-repo.md) |
 | 系统性梳理与作品定位 | 阶段梳理是一项学习活动；梳理成稿与项目代码属于学习者的作品（学科/工程内容），不属于记忆，可按按需设定中的个人模板输出至外部知识库或对话中 | [辅导](design/tutoring.md)、[数据仓库](components/data-repo.md) |
-| 暂缓多会话通知与全局重整 | 基础版依靠乐观版本校验（`base_version`）和只追加记录处理并发，不引入跨会话实时通知与跨长周期的全局回顾重整机制 | [记忆](design/memory.md) |
-| 工具集划分 | 记忆服务提供 11 个纯记忆工具，按加载、学习记录、读取、状态与项目、学习者设定分为五组，不再包含文件托管材料工具；详细接口参数在实现前写入 `server/SPEC.md` | [服务端](components/server.md) |
+| 暂缓主动推送通知与全局重整 | 基础版不引入服务端主动消息推送与跨长周期的全局回顾重整机制；进行中会话在调用工具时通过轻量非 Git 会话游标（`session`）增量获知外部变更并防止未读或并发覆写 | [记忆](design/memory.md)、[服务端](components/server.md) |
+| 工具集划分 | 记忆服务提供“5 读 + 1 写”共 6 个纯记忆工具（5 个只读工具标注 `readOnlyHint=true`，全部写入与整理归并至原子事务工具 `update_memory`），不再包含文件托管材料工具；详细接口参数写入 `server/SPEC.md` | [服务端](components/server.md) |
 
 ### 二、学习模型、提示词机制与记忆精细化（2026-11-19 至 2026-11-28 确认）
 
@@ -51,30 +51,40 @@
 | 任务要求承接与本地工作区说明冲突 | 学习者的自然请求（如“按这份作业要求完成”）即可表达对任务规格的采用，仅在冲突或分工不明时澄清；本地代理自动加载工作区说明文件（如 `CLAUDE.md`、`AGENTS.md`）且要求与个人设定或请求冲突时，模型直接向学习者说明冲突来源并由学习者决定处理方式 | [辅导](design/tutoring.md)、[插件](components/plugin.md)、[`SKILL.md`](../skills/cairn/SKILL.md) |
 | 记忆各部分的价值切分与更新淘汰 | 按描述对象区分 `settings/`（跨项目全局设定）、`records/`（按时间只追加的单次过程记录）、`state/mastery/`（按可复用概念/机制命名的合成最新能力边界，覆盖已被超越的旧快照）、`state/traits/`（带观察范围、随新表现修订的跨内容辅导假设）与 `projects/`（单项目目标与约定、材料位置、进展与当前工作状态）；状态页、项目页与摘要每次更新时主动淘汰过时细节 | [记忆](design/memory.md)、[数据仓库](components/data-repo.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
 | 保留当前分析状态、推理归属与防待办锚定 | （1）写入记忆时严格区分学习者明确产出的推理/操作与模型顺势补全的环节，后者记作支持条件；（2）分开处理“保存价值、陈述方式、行动效力”：允许 `projects/` 保存已尝试结果、注明暂定性质的当前分析判断、正在开展的步骤及学习者要求保留的备忘（区分“决定保存信息”与“决定执行行动”），以降低跨多次对话恢复分析脉络的成本；同时取消“未决问题、待考察事项、候选建议”固定栏目，禁止把未覆盖空白或单方面构想写成待办条目；（3）仅学习者在有效范围与期限内采用的目标、约定和下一步执行决定约束后续安排，其余内容仅供接续参考 | [记忆](design/memory.md)、[`SKILL.md`](../skills/cairn/SKILL.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
-| 基于页面内容变更历史的时间信息及其粗筛定位 | 各学习状态页与项目页的时间信息（首次创建日期、最近更新日期、累计更新天数）由服务端从文件 git 提交历史（`--follow`）中统计实际内容变更得出，**排除 `move_page`、`remove_page` 的重命名与双链改写提交**（包含 `write_page`、`edit_page` 及学习者直接修改页面内容的提交）；明确该时间仅作为定位“较久未更新页面”的粗筛线索，具体能力表现间隔以正文所记日期为准；`[[双链]]` 仅用于页面语义关联召回与 Obsidian 跳转 | [记忆](design/memory.md)、[服务端](components/server.md)、[数据仓库](components/data-repo.md) |
-| 掌握状态全量名称清单可见性 | `start_session` 在返回当前关联掌握状态页摘要的同时，返回其余全部掌握状态页面的轻量名称清单（含最近更新日期），支持跨项目识别已有概念并防止同义重复建页 | [记忆](design/memory.md)、[服务端](components/server.md) |
-| 观察过程记账、新增记录提示范围与异步推送 | 学习者的决定当场记录，学习表现待局部互动过程完整或阶段停顿时记录与更新状态（接受半途意外中断且不再继续时丢失未写入轮次细节的取舍）；`start_session` 通过比对 `records/` 条目时间与 `state/` 及 `projects/` 最近一次由 `write_page` 或 `edit_page` 产生的提交时间，提供新增记录作为近期变化线索（避免重命名或人工直接编辑推进比较基准而掩盖未整理记录，同时不引入游标对账机制保证检出部分整理中断）；服务端本地同步 `git commit`、后台异步拉取合并与 `git push`，兼容网页端与本地代理插件 | [记忆](design/memory.md)、[服务端](components/server.md)、[插件](components/plugin.md) |
+| 基于页面内容变更历史的最近更新日期及其粗筛定位 | 各页面的最近更新日期（`updated_at`）由服务端从文件 git 提交历史（`--follow`）中统计实际内容变更（`update:` 与 `manual:` 提交，**排除 `mechanical:` 重命名与双链同步改写提交**）得出；明确该日期仅作为定位“较久未发生内容变动页面”的粗筛线索，具体能力表现间隔以正文所记日期为准；`[[双链]]` 仅用于图谱关联与阅读导航 | [记忆](design/memory.md)、[服务端](components/server.md)、[数据仓库](components/data-repo.md) |
+| 开场活跃掌握摘要注入与跨项目视野 | `start_session` 默认返回全部未结项项目摘要以及前 $K$ 页活跃掌握状态页面的完整相对路径、`summary` 与 `updated_at`（超出上限的远期页面降级返回路径与 `updated_at`），使模型在开场首轮即了解既有能力边界并沿用准确路径建立双链，防止同义重复建页 | [记忆](design/memory.md)、[服务端](components/server.md) |
+| 阶段停顿成组事务写入与异步推送 | 学习者的明确决定当场记录，学习表现待局部互动过程完整或阶段停顿时通过单次 `update_memory` 事务成组追加记录并更新相关页面（接受半途意外中断且不再继续时丢失未落盘轮次细节的取舍）；服务端在单活跃实例下完成本地同步 `git commit`、后台加锁异步 `git push` | [记忆](design/memory.md)、[服务端](components/server.md)、[插件](components/plugin.md) |
 
 ### 三、纯记忆服务端收敛、按需设定与双端材料位置规范（2026-11-28 至 2026-12-03 确认）
 
-本组决策剥离了 v1 遗留的服务端文件托管与路径对账假设，确立了 11 工具纯记忆服务端、全仓库统一相对路径寻址与双链规范、`settings/` 常驻与按需分层、自包含纯文本材料位置规范以及多技能插件扩展结构。
+本组决策剥离了 v1 遗留的服务端文件托管与路径对账假设，确立了纯记忆服务端、全仓库统一相对路径寻址与双链规范、`settings/` 常驻与按需分层、自包含纯文本材料位置规范以及多技能插件扩展结构。
 
 | 议题 | 结论与支撑理由 | 对应文档 |
 |---|---|---|
 | 维持插件加服务端架构与两档部署形态 | 本地学习项目分散在不同代码目录中，单目录 `AGENTS.md` 无法跨目录复用，写入用户全局指令文件又会常驻干扰非学习的软件开发会话；采用“插件按需激活 `SKILL.md` + 服务端 `start_session` 送入记忆与设定”既隔离非学习会话，又支持网页端对话模型、内联可视化渲染与本地代理衔接。同一套代码与数据格式分“本地轻量模式（`stdio`）”与“远程服务模式（`HTTP`）”两档部署 | [目标、边界与设计哲学](design/goals-and-principles.md)、[插件](components/plugin.md) |
-| 移除服务端材料托管与对账，收缩为 11 个记忆工具 | 取消 `list_sources`、`read_source`、`fetch_materials` 三个工具及 `start_session` 对进度页文本的磁盘文件正则比对，服务端不再维护 `SOURCES_DIR`、网盘挂载或文件同步服务，也不引入独立的 `.toml` 路径配置文件与重复的本地文件权限字段。超长 PDF 的分页读取需求前移为本地入库时按书签拆分为单章短 PDF，大体积数据集通过生成轻量 `-meta.md` 说明结构 | [服务端](components/server.md)、[数据仓库](components/data-repo.md) |
-| 全仓库统一相对路径寻址、统一文件名规则与双链契约 | （1）工具参数统一采用相对于数据仓库根目录的路径标识（`projects/<项目>`、`state/mastery/<名称>`、`state/traits/<名称>`、`settings/<路径>`、`records/YYYY-MM-DD`），去除 `write_page` 的 `kind` 参数；全仓库页面文件名统一采用同一套中英文合法字符规则，在各目录内独立校验不区分大小写唯一（服务端同时校验拒绝 Windows 保留设备名）；（2）仓库内部实体互引统一采用 `[[完整相对路径\|显示名]]`（外部路径与代码字面量用行内反引号）；（3）`read_pages` 支持读取单日 `records/YYYY-MM-DD` 全文，`search_memory` 支持可选 `query` 及按项目与日期区间筛选记录，`move_page` 与 `remove_page` 补齐 `base_version` 校验，仓库同步与写操作采用跨进程文件锁互斥，本地受管目录未提交人工改动在远端拉取或工具写入前自动收录为 `manual` 提交并对损坏的 frontmatter 降级容错 | [服务端](components/server.md)、[数据仓库](components/data-repo.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
-| `settings/` 常驻边界控制、按需分层与渐进拆分 | 将跨项目外部工具协作规则、个人笔记重点取舍原则与输出模板纳入 `settings/`。严格控制固定保留入口 `settings/general.md`（不可删除或重命名）的常驻边界，仅保留高频教学原则、可选的本机常用目录自然语言说明与简短入口指针；其余根级单页与一级子目录页面（如 `workflows/`、`templates/`）在 `start_session` 中统一仅返回 `settings/<相对路径>` 与 `summary`，涉及对应任务时由 `read_pages` 按需读取全文。初始化不预建空文件，随实际复杂度经学习者确认后由 `update_settings`（校验 `base_version` 与 `confirmation`）拆分为多页并建立双链引用 | [记忆](design/memory.md)、[服务端](components/server.md)、[`SKILL.md`](../skills/cairn/SKILL.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
+| 移除服务端材料托管与对账 | 取消 `list_sources`、`read_source`、`fetch_materials` 三个工具及 `start_session` 对进度页文本的磁盘文件正则比对，服务端不再维护 `SOURCES_DIR`、网盘挂载或文件同步服务，也不引入独立的 `.toml` 路径配置文件与重复的本地文件权限字段。超长 PDF 的分页读取需求前移为本地入库时按书签拆分为单章短 PDF，大体积数据集通过生成轻量 `-meta.md` 说明结构 | [服务端](components/server.md)、[数据仓库](components/data-repo.md) |
+| 全仓库统一相对路径寻址、统一文件名规则与双链契约 | （1）工具参数统一采用相对于数据仓库根目录的路径标识（`projects/<项目>`、`state/mastery/<名称>`、`state/traits/<名称>`、`settings/<路径>`、`records/YYYY-MM-DD`）；全仓库页面文件名与 `settings/` 子目录名统一采用同一套中英文合法字符规则，在各目录内独立校验不区分大小写唯一（服务端同时校验拒绝 Windows 保留设备名）；（2）五类目录内部实体互引统一采用 `[[完整相对路径\|显示名]]`（外部路径与代码字面量用行内反引号）；（3）仓库同步与写操作采用跨进程文件锁互斥，受管目录未提交人为改动在拉取或工具执行前自动收录为 `manual:` 提交并对异常 frontmatter 降级容错 | [服务端](components/server.md)、[数据仓库](components/data-repo.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
+| `settings/` 常驻边界控制、按需分层与渐进拆分 | 将跨项目外部工具协作规则、个人笔记重点取舍原则与输出模板纳入 `settings/`。严格控制固定保留入口 `settings/general.md`（不可删除或重命名）的常驻边界，仅保留高频教学原则、可选的本机常用目录自然语言说明与简短入口指针；其余根级单页与一级子目录页面（如 `workflows/`、`templates/`，子目录随文件自动创建与移空清理）在 `start_session` 中统一仅返回相对路径、`summary` 与 `updated_at`，涉及对应任务时由 `read_memory` 按需读取全文 | [记忆](design/memory.md)、[服务端](components/server.md)、[`SKILL.md`](../skills/cairn/SKILL.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
 | 自包含材料位置标准与双端读取准则 | 取消 `{占位名}` 路径变量语法，单项目材料位置存放在 `projects/<项目>.md` 的 `## 材料与位置` 中，直接填写完整真实的云端标识、本机路径与外部链接，固定采用 `云端目录 / 本机目录 / 外部链接` 同名对应多级列表，Git 仓库与本机目录只写路径，仅云盘检索线索与 `-meta.md`（含大体积数据说明及多章教材/代码库客观目录索引）缩进列项。网页端区分连接器文本检索、输入框挂载单章短 PDF 视觉解析及 Git 远端已推送时效边界；系统与数据仓库配置 `.gitattributes` 统一文本 `eol=lf` | [数据仓库](components/data-repo.md)、[辅导](design/tutoring.md)、[`SKILL.md`](../skills/cairn/SKILL.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
-| 插件多技能扩展预留、移除独立 `commands/` 与跨技能编辑约束 | 插件 `skills/` 目录确立“辅导主技能（`skills/cairn/`）+ 按需配套技能（`skills/<技能名>/`）”结构，移除独立的 `commands/` 预留目录，将显式入口、低频配置引导与材料入库预处理统一收归 `skills/` 并与日常启发式教学隔离；配套技能更新共享页面时须先 `read_pages` 获取 `base_version` 再用 `edit_page` 局部修改 | [插件](components/plugin.md)、[技能](components/skill.md) |
+| 插件多技能扩展预留、移除独立 `commands/` 与跨技能编辑约束 | 插件 `skills/` 目录确立“辅导主技能（`skills/cairn/`）+ 按需配套技能（`skills/<技能名>/`）”结构，移除独立的 `commands/` 预留目录，将显式入口、低频配置引导与材料入库预处理统一收归 `skills/` 并与日常启发式教学隔离；配套技能更新共享页面时须先在当前 `session` 中调用 `read_memory` 读取全文，再通过 `update_memory` 的 `edit` 局部修改 | [插件](components/plugin.md)、[技能](components/skill.md) |
 
-### 四、独立顶层 `projects/` 目录、生命周期过滤与立项初始化机制（2026-12-03 至 2026-12-04 确认）
+### 四、独立顶层 `projects/` 目录、单层网状概念结构与立项初始化（2026-12-03 至 2026-12-04 确认）
 
 | 议题 | 结论与支撑理由 | 对应文档 |
 |---|---|---|
-| 顶层四目录划分与单一项目页 `projects/<项目>.md` | 按描述对象将数据仓库顶层划分为 `settings/`（跨项目全局设定）、`state/`（跨项目同构的学习者状态：`mastery/` 与 `traits/`）、`projects/`（单个学习项目：`projects/<项目>.md`）与 `records/`（按日记录），取消 `settings/projects/` 与 `state/progress/`，消除 `state/` 内部针对项目页的命名与重命名禁用特例。单项目的“目标与约定”不设服务端 `confirmation` 参数强校验，明确由指引约束、局部编辑（`edit_page`）、学习记录留痕与 Git 历史保障（试用中观察是否出现转述走样）。支持通过双链引用 `state/mastery/*`、`settings/*` 按需规范及其他 `projects/*`（仅自动附带 `mastery/*` 摘要，其余按需读取） | [记忆](design/memory.md)、[服务端](components/server.md)、[数据仓库](components/data-repo.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
-| `status` 生命周期过滤与项目原子更名 | `projects/<项目>.md` 的 frontmatter 支持 `status`（`active` 默认、`paused`、`completed`），暂停、恢复与结项原地修改状态；未指定项目调用 `start_session` 时默认仅加载 `active` 与 `paused` 项目摘要（自动略过 `completed` 历史项目）。项目文件名与状态页共用中英文合法字符规则，确需更名时由服务端单次原子提交同步重命名文件、替换双链并更新 `records/*.md` 项目标识，保持文件名、标题与记录一致 | [数据仓库](components/data-repo.md)、[服务端](components/server.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
-| 三类切入路径与四步立项初始化 | 区分“显式立项初始化（加载背景—探查材料—单轮确认草案—一次建档）”、“具体问题切入后阶段收敛立项”与“单次独立学习不立项”；初始化支持记入标明自述来源的立项前进度基线及范围取舍（模型不主动预生成分章教案或未学章节表，学习者主动要求并采纳的阶段计划按决定记入目标与约定） | [学习模型](design/learning-model.md)、[辅导](design/tutoring.md)、[`SKILL.md`](../skills/cairn/SKILL.md) |
+| 顶层四目录划分、`state/` 单层网状依据与单一项目页 | 按描述对象将数据仓库顶层划分为 `settings/`（跨项目全局设定）、`state/`（跨项目同构的学习者状态：`mastery/` 与 `traits/`）、`projects/`（单个学习项目：`projects/<项目>.md`）与 `records/`（按日记录），取消 `settings/projects/` 与 `state/progress/`。`state/mastery/` 与 `state/traits/` 保持一级平铺不建多级子目录：领域概念呈跨学科网状关联而非树状层级，单层目录天然保证全库概念名唯一并避免手写双链记忆多级路径，多维归类由双链与原样保留的 Obsidian `tags` 承担。`settings/` 与单项目“目标与约定”统一取消模型自填 `confirmation` 参数，由指引规则、局部编辑、同批次 `records/` 留痕与 Git 历史保障 | [记忆](design/memory.md)、[服务端](components/server.md)、[数据仓库](components/data-repo.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
+| `status` 生命周期过滤与项目原子更名 | `projects/<项目>.md` 的 frontmatter 支持 `status`（`active` 默认、`paused`、`completed`），暂停、恢复与结项原地修改状态；`start_session` 默认加载全部 `active` 与 `paused` 项目摘要（略过 `completed` 历史项目）。确需更名时通过 `update_memory` 的 `move` 单次事务重命名文件并替换全库（含 `records/*.md` 头部）双链，保持文件名、标题与记录一致 | [数据仓库](components/data-repo.md)、[服务端](components/server.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
+| 三类切入路径与四步立项初始化 | 区分“显式立项初始化（加载背景—探查材料—单轮确认草案—一次事务建档）”、“具体问题切入后阶段收敛立项”与“单次独立学习不立项”；初始化支持记入标明自述来源的立项前进度基线及范围取舍（模型不主动预生成分章教案或未学章节表，学习者主动要求并采纳的阶段计划按决定记入目标与约定） | [学习模型](design/learning-model.md)、[辅导](design/tutoring.md)、[`SKILL.md`](../skills/cairn/SKILL.md) |
+
+### 五、记忆工具事务化重构、会话游标内聚、双链连通与启用边界（2026-12-04 至 2026-12-05 确认）
+
+| 议题 | 结论与支撑理由 | 对应文档 |
+|---|---|---|
+| “5 读 + 1 写”6 工具事务化重构与三类提交前缀 | 将原 11 个单动作工具整合为 5 个只读工具（`start_session`、`list_memory`、`read_memory`、`search_memory`、`get_related`，统一标注 `readOnlyHint=true`）与唯一原子写工具 `update_memory`（按 `operations[]` 原序执行 `write`/`edit`/`move`/`remove` 后追加 `records[]`，内存预演全成或全败；移除模型自填 `confirmation` 与 `commit_message`）。消除阶段停顿多次弹窗、半途失败状态分裂与零散提交。服务端生成 `update:`（模型内容写入）、`manual:`（本地人为修改收录）、`mechanical:`（重命名/删除与全库双链替换；与内容变更同批发生时自动拆为紧邻独立提交以防污染页面 `updated_at`）三类正交提交前缀 | [服务端](components/server.md)、[记忆](design/memory.md)、[文档总览](README.md) |
+| 单一活跃服务端同步模型 | 保留 `stdio` 与 `HTTP` 两档部署，跨网页端与本地代理并用时共连同一远程 `HTTP` 服务端排队执行；保留 `pull --rebase`、`manual:` 自动提交与加锁异步 `push`，移除双端 `records/` 自定义合并器与冲突暂存队列（冲突时 `rebase --abort` 并返回提示） | [插件](components/plugin.md)、[服务端](components/server.md) |
+| `records/` 双链冒号定界、五类目录双向双链与分层校验 | 移除 `records/` 第 3 列 6 位短码、`-` 占位符及客户端私有 `_meta` / Hook；记录头部由服务端强校验项目存在后拼装为 `- HH:MM [[projects/<项目>\|<项目>]]: 正文`（无项目为 `- HH:MM: 正文`；`manual:` 提交前规范化行首全角冒号，读取双兼容）。确立五类目录双向双链拓扑（含项目工作状态链向概念页、概念依据反向链向来源项目、记录正文链向概念/特征/设定页）。重命名与合并删除由服务端自动替换全库双链并返回纯文本残留（`unlinked_mentions`），直接删除返回受影响引用行（`affected_references`，已被历史记录引用的项目页禁止无 `redirect_to` 直接删除）；正文写入正常落盘并返回非阻断 `unresolved_links` | [数据仓库](components/data-repo.md)、[服务端](components/server.md)、[`memory-format.md`](../skills/cairn/references/memory-format.md) |
+| `start_session` 全局概览、`session.read_versions` 内聚保护与全库 `external_updates` | `start_session(preload?, session?)` 取消单一焦点 `project` 参数，默认返回通用设定、按需设定目录、全部未结项项目摘要、特征全文、前 $K$ 页活跃掌握状态 `summary` 及跨日期最近 $N$ 条记录（`preload` 按需预读指定路径全文且不级联展开概念全文）。`.git/cairn-sessions.json` 按 `session` 维护 `last_seen_commit` 与 `read_versions`，全面移除工具参数中的 `base_version`；`update_memory` 必填 `session`，对磁盘已有页面的 `write`/`edit`/`move`/`remove` 统一校验 `read_versions`（未读或哈希变化时拒绝并返回最新全文同时登记 `read_versions`），成功提交后同步刷新 `read_versions`；工具调用返回全库 `external_updates` | [服务端](components/server.md)、[记忆](design/memory.md) |
+| 五类开启场景、启用边界与四通道规则下沉 | 区分“场景 1 日常一般问答（不加载 `cairn`、不调 `start_session`/`update_memory`，仅按需调 4 个只读工具）”与“场景 2～5 正式辅导（通过不入版本控制的本地说明文件如 `CLAUDE.local.md`、网页 Project 指令预绑定或对话显式调用启用）”，防止日常工程开发误触发导师模式。确立 `SKILL.md`、`memory-format.md`、Tool Schema、服务端运行期反馈（低频规则违规报错说明、冲突直返最新全文）四通道职责边界，大幅精简 `SKILL.md` 第五节与第三节 | [插件](components/plugin.md)、[技能](components/skill.md)、[`SKILL.md`](../skills/cairn/SKILL.md) |
 
 ## 历史决策与替代说明
 
@@ -86,11 +96,12 @@
 | 设定的三级组织与双页项目拆分 | 2026-11-16 至 12-03 | 早期设通用、类型、项目三级；`38f27fc` 稿保留 `settings/projects/<项目>.md` 与 `state/progress/<项目>.md` 双页拆分 | **修订与合并。** 取消类型设定与独立的 `settings/projects/`、`state/progress/` 目录；`settings/` 仅存跨项目全局设定，`state/` 仅存同构的学习者状态，学习项目独立为顶层单页 `projects/<项目>.md` |
 | 目标与长期掌握标准 | 2026-11-17 | 统一以“脱离辅助条件下的长期保持与迁移”作为目标内内容的衡量标准 | **取代。** 衡量标准随学习者选定的目标形态（理解、能力、按需解决问题）及真实使用条件而定，也不设“默认无提示闭卷”前提 |
 | 记忆按位置决定效力 | 2026-11-15 至 11-17 | 设定整体为指令，记录整体为事实，状态整体为推断；工具结果只提供事实 | **取代。** 改为按决定、自述、观察、推断四种语义解释效力；设定与状态目录保留默认用途，工具结果原样保留各项内容的来源与语义 |
-| 页面时间信息由记录双链计算 | 2026-11-17 | 首次记录、最近涉及、涉及天数三项时间由 `records/` 中指向该页面的 `[[双链]]` 算出，并据此提示“被记录涉及但未更新的页面” | **取代。** 双链与计时解耦；页面时间取自学习状态页与项目页文件自身的 git 内容变更历史（排除 `move_page`、`remove_page` 的重命名与双链改写提交），作为页面变动粗筛线索；新增记录提示改由比对 `records/` 条目时间与 `state/` 及 `projects/` 最近一次 `write_page` / `edit_page` 提交时间提供 |
-| `start_session` 隐藏非关联页面名称 | 2026-11-17 | 非当前进度或近期记录链接指向的掌握状态页面仅返回总数量 | **取代。** 改为返回其余全部掌握状态页面的轻量名称清单（含最近更新日期），避免跨项目知识断链与同义页面分裂 |
-| 每次写入前拉取、写入后同步推送 | 2026-11-17 | 配置 git 远端时，每次写工具调用均同步等待拉取与推送完成才返回 | **修订。** 本地提交保持同步串行，远端拉取合并与 `git push` 改为后台异步执行，降低对话中的工具等待延迟 |
+| 页面时间信息由记录双链计算与三项时间字段 | 2026-11-17 至 12-03 | 早期由 `records/` 双链计算首次记录、最近涉及、涉及天数；中期改从 git 历史统计创建日期、更新日期、更新天数三项，并比对最后写入时间提供新增记录提示 | **取代与精简。** 双链与计时解耦；页面时间取自文件 git 内容变更历史（排除 `mechanical:` 提交）并精简为唯一实际使用的 `updated_at`（最近更新日期）；取消跨项目易互相覆盖的“新增记录提示”，改由 `start_session` 返回跨日期最近 $N$ 条记录 |
+| `start_session` 隐藏非关联页面或绑定单一焦点项目 | 2026-11-17 至 12-04 | 早期仅返回非关联掌握页数量，中期仅返回裸名称且 `start_session(project)` 按单项目裁剪返回 | **取代。** 改为 `start_session(preload?, session?)` 无参返回全部未结项项目摘要与前 $K$ 页活跃掌握状态 `summary`，消除开场前盲猜项目名的信息倒置并支持首轮匹配先备能力 |
+| 每次写入前拉取、写入后同步推送及双活跃服务端合并 | 2026-11-17 至 12-03 | 早期每次写入同步拉推；中期预设本地 `stdio` 与远程 `HTTP` 双服务端同时独立写入并内置 `records/` 自动合并与状态页冲突暂存 | **修订与收敛。** 确立单一活跃服务端写入模型，本地事务提交保持同步串行、远端 `git push` 后台加锁异步执行；移除双端自定义合并器与冲突暂存队列 |
 | 进度页固定设“模型建议”栏或仅按时间方向裁剪 | 2026-11-19 至 11-26（阶段稿） | 早期稿固定并列“学习者决定”与“模型建议”；`04a249e` 稿按时间方向将进度页收紧为只记物理位置与已定下一步 | **修订。** 取消固定建议与待查栏目，同时允许项目页以陈述方式保存当前工作状态（已尝试结果、注明暂定性质的分析判断、进行中的步骤与学习者要求保留的备忘），以两级效力防止议程锚定 |
-| 服务端托管 `sources/` 材料、提供 3 个材料工具并做路径对账 | 2026-09-30 至 11-28 | 数据仓库包含 `sources/`（由 Syncthing 或挂载目录同步），服务端提供 `list_sources`、`read_source`、`fetch_materials` 并在 `start_session` 中比对进度页路径 | **全部取消。** 记忆服务端收缩为 11 个纯记忆工具，不再托管或扫描外部材料文件；改用自包含纯文本材料位置记录、入库预处理（长 PDF 按章拆分、大体积数据生成 `-meta.md`）及客户端本地文件工具或云端连接器按需读取 |
+| 服务端托管 `sources/` 材料、提供 3 个材料工具并做路径对账 | 2026-09-30 至 11-28 | 数据仓库包含 `sources/`（由 Syncthing 或挂载目录同步），服务端提供 `list_sources`、`read_source`、`fetch_materials` 并在 `start_session` 中比对进度页路径 | **全部取消。** 记忆服务端不再托管或扫描外部材料文件；改用自包含纯文本材料位置记录、入库预处理（长 PDF 按章拆分、大体积数据及大型材料生成 `-meta.md`）及客户端本地文件工具或云端连接器按需读取 |
+| 11 个单对象工具、独立 `update_settings`、`confirmation` 与 `base_version` 参数 | 2026-11-17 至 12-04 | 写入拆为 6 个单动作工具，`settings/` 强制检查模型自填的 `confirmation`，并发依靠模型逐页保管回传 `base_version`；记录第 3 列维护 6 位 `conversation` 短码与客户端注入 Hook | **归并重构。** 整合为“5 读 + 1 写（`update_memory`）”共 6 个工具；移除无核验能力的 `confirmation`、6 位对话短码与私有 Hook，将逐页乐观并发与未读保护内聚至服务端非 Git 会话游标 `session.read_versions` |
 
 ## 暂缓的事项
 
@@ -103,16 +114,17 @@
 | 专项学习方法参考库（`references/`） | 针对学术论文精读、大型代码库走读、实验调优等场景沉淀跨学习者可复用的结构化切入参考 | 基础版试用中，某类场景反复出现仅靠通用指引难以稳定做好的教学选择问题 |
 | 服务端直连第三方笔记或网盘 API 导出 | 在无本地文件系统的网页端，由服务端直接调用外部笔记软件或云存储 API 写入成稿并维护外部双向链接（注：个人笔记模板与本地目录写入已由 `settings/` 按需页与宿主工具支持） | 试用中网页端直接输出 Markdown 成稿或客户端连接器不足以满足归档需求时 |
 | 单项目内多子页结构 | 在单个学习项目下拆分多份附属子页面以承载分阶段细节 | 真实试用中严格执行状态淘汰重选与记忆、作品分离后，单一项目页仍频繁超出单页可维护规模，且不适合拆分为平级关联项目时 |
+| `state/mastery/` 多级子目录与前缀批量迁移 | 在 `state/mastery/` 下建立多级分类子目录并支持子目录前缀整体迁移 | 长期试用中单层扁平目录配合双链与 YAML `tags` 属性仍不足以组织海量概念，且确需引入树状物理层级时 |
+| `read_memory` 自动附带出入链关联摘要与 Git 历史版本查询 | 读取页面全文时自动附带一跳出入链页面摘要，或通过工具参数检出页面历史提交列表与旧版本原文 | 试用中发现 `start_session` 摘要基线加 `get_related` 仍频繁产生额外关联查询往返，或网页端确有由模型直接回查页面历史快照的高频需求时 |
+| 多活跃服务端实例并发自动合并 | 本地 `stdio` 与远程 `HTTP` 两个独立服务端离线并行写入同一仓库时的 `records/` 按时间重排合并与页面冲突暂存队列 | 存在长期离线无网络环境下本地 `stdio` 与远程 `HTTP` 双写且人工处理偶发变基冲突成本过高时 |
 | 跨周期全局记忆整理 | 跨越多次对话定期合并碎片页面、清理长期过时或相互矛盾的状态判断 | 状态页面规模增长到阶段性局部更新不足以维持整洁时 |
-| 多对话实时变更通知 | 同一时期多窗口并行学习时，向已打开的会话主动提示其他会话刚更新的页面 | 实际使用中出现因并发窗口未重新加载而依据旧状态教学的问题 |
+| 跨对话主动消息推送 | 多窗口并行学习时，在未调用工具期间由服务端主动向已打开会话推送变更通知（工具调用时的被动增量提示已由 `session` 游标的 `external_updates` 支持） | 实际使用中被动工具调用增量提示仍不足以阻止依据旧上下文持续多轮对话时 |
 | 已结束项目的主动回顾提醒 | 对已结项且长期未在后续新项目中接触的重要能力提供可选的回顾提示 | 试用中明确产生跨结项项目的定期温习需求 |
 | 系统的教学效果评估 | 对辅导前后的长期保持与迁移效果作专门验证 | 积累一定周期的真实使用记录之后 |
 
 ## 后续步骤
 
-1. **完成议题二讨论与修订（记忆工具正交梳理、同步边界、`records/` 双链定界、`session` 游标与指引精简）**：
-   - 自顶向下梳理 11 个记忆工具的覆盖范围与参数正交性；确立单一活跃服务端写入模型（移除自定义双端冲突合并器）；移除 `records/` 第 3 列短码、`-` 占位与私有 Hook，将条目头部升级为服务端前置校验拼装的 `[[projects/<项目>|<项目>]]: ` 定界格式，接入非 Git `session` 游标并细化 `external_updates` 过滤范围及页面时间/记录差额机制；
-   - 将全仓库重命名/删除双链替换、纯文本残留扫描与正文 `unresolved_links` 提示统一收归服务端，确定正式辅导启用边界与一般问答只读查记忆分工，精简 `SKILL.md` 第五节与第三节。
-2. **文档层次去重归位、统一文风润色与编写 `server/SPEC.md`**：将组件与设计文档中的底层实现细节下沉至 `server/SPEC.md` 及工具说明，精简跨文件重复叙述，更新 `templates/data/` 与两档部署文档，并完成全库统一的语言风格整理。
+1. **审阅合入议题二（记忆工具事务化重构、会话游标内聚、双链连通与启用边界）**：核对本分支关于“5 读 + 1 写”6 工具体系、单活跃服务端同步、`records/` 双链冒号定界、`start_session` 全局概览与 `session.read_versions` 内聚保护、五类开启场景及 `SKILL.md` 精简的调整，确认后合并至 `main` 分支。
+2. **文档层次去重归位、统一文风润色与编写 `server/SPEC.md`**：将组件与设计文档中的底层实现细节下沉至 `server/SPEC.md` 及工具说明，精简跨文件重复叙述，更新 `templates/data/`、`templates/project-instructions.md` 与两档部署文档，并完成全库三域标点与语言风格整理。
 3. **实现基础版并开展真实学习项目试用**：改造实现格式版本 2 的 MCP 记忆服务端与 `skills/cairn/` 插件，在真实学习项目中试用 1～2 周，检验开场直接推进、掌握状态如实归属、更新淘汰重选与非学习开发会话隔离效果。
 4. **试用后按需扩展配套维护技能（原议题三）**：依据真实试用暴露的环境配置、长 PDF 拆章与生成 `-meta.md` 入库及项目维护痛点，按需设计 `skills/<技能名>/` 配套技能。
